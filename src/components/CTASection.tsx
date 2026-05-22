@@ -20,15 +20,15 @@ const CTASection = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
             <div className="flex items-center justify-center gap-3 text-lg">
-              <AlertTriangle className="w-6 h-6 text-cyber-purple" />
+              <AlertTriangle className="w-6 h-6 text-cyber-purple" aria-hidden="true" />
               <span className="text-cyber-light">Daily Evolving Threats</span>
             </div>
             <div className="flex items-center justify-center gap-3 text-lg">
-              <Clock className="w-6 h-6 text-cyber-teal" />
+              <Clock className="w-6 h-6 text-cyber-teal" aria-hidden="true" />
               <span className="text-cyber-light">Compliance Deadlines</span>
             </div>
             <div className="flex items-center justify-center gap-3 text-lg">
-              <Shield className="w-6 h-6 text-cyber-purple" />
+              <Shield className="w-6 h-6 text-cyber-purple" aria-hidden="true" />
               <span className="text-cyber-light">Heavy Penalties</span>
             </div>
           </div>
@@ -47,8 +47,14 @@ const CTASection = () => {
             <Button variant="cyber" size="xl" className="px-16 py-6 text-2xl" asChild>
               <Link to="/compliance-check">Try Cyber AI</Link>
             </Button>
-            <Info className="w-6 h-6 text-muted-foreground group-hover:text-cyber-teal cursor-help transition-colors" />
-            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-3 py-2 bg-popover border border-border rounded-md text-sm text-popover-foreground opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
+            <button
+              type="button"
+              aria-label="This is a demonstration of our text compliance AI tool"
+              className="text-muted-foreground group-hover:text-cyber-teal cursor-help transition-colors rounded-full"
+            >
+              <Info className="w-6 h-6" aria-hidden="true" />
+            </button>
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-3 py-2 bg-popover border border-border rounded-md text-sm text-popover-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
               This is a demonstration of our text compliance AI tool
             </div>
           </div>
