@@ -517,9 +517,9 @@ const ApiTest = () => {
     return (
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Response</span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <Badge variant={response.status >= 200 && response.status < 300 ? "default" : "destructive"}>
                 {response.status} {response.statusText}
               </Badge>
@@ -538,7 +538,7 @@ const ApiTest = () => {
             {activeEndpoint && `${activeEndpoint} - `}Status: {response.status}
           </div>
           <ScrollArea className="h-96 w-full rounded-md border p-4">
-            <pre className="text-sm">
+            <pre className="text-sm whitespace-pre-wrap break-words">
               {JSON.stringify(response.data, null, 2)}
             </pre>
           </ScrollArea>
@@ -548,7 +548,7 @@ const ApiTest = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pt-20 pb-10">
+    <main className="min-h-screen bg-background pt-20 pb-10">
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-12">
           <Badge variant="secondary" className="px-4 py-2 text-sm bg-cyber-teal/20 text-cyber-teal border-cyber-teal/50 mb-6">
@@ -557,7 +557,7 @@ const ApiTest = () => {
           </Badge>
           
           <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-            Cyber AI Compliance API Test
+            Cyber AI Compliance <span className="text-gradient-cyber">API Test</span>
           </h1>
           
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
@@ -610,21 +610,38 @@ const ApiTest = () => {
 
           <div className="lg:sticky lg:top-24 lg:h-fit">
             {loading && (
-              <Card className="mb-6">
+              <Card className="mb-6 border-cyber-teal/30">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-3">
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-cyber-teal"></div>
-                    <span className="text-muted-foreground">Making request...</span>
+                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-cyber-teal/30 border-t-cyber-teal"></div>
+                    <span className="text-muted-foreground">Making request{activeEndpoint ? ` to ${activeEndpoint}` : ''}...</span>
+                  </div>
+                  <div className="mt-4 h-1 rounded-full bg-muted overflow-hidden">
+                    <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-cyber-purple to-cyber-teal animate-[shimmer_1.5s_ease-in-out_infinite]" />
                   </div>
                 </CardContent>
               </Card>
             )}
-            
+
+            {!loading && !response && (
+              <Card className="border-dashed border-2 border-border/60 bg-card/40">
+                <CardContent className="p-12 text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-cyber-purple/15 to-cyber-teal/15 flex items-center justify-center">
+                    <Database className="w-8 h-8 text-cyber-teal" />
+                  </div>
+                  <h3 className="font-semibold text-lg mb-2">No response yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                    Fire a request from any endpoint on the left and the live JSON response will appear here.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
             <ResponseDisplay />
           </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 
