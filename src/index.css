@@ -118,5 +118,175 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* Safety net: never allow accidental horizontal scroll on small screens */
+    overflow-x: hidden;
+  }
+
+  /* Text selection tuned to the cyber palette */
+  ::selection {
+    background: hsl(var(--cyber-purple) / 0.35);
+    color: hsl(var(--cyber-light));
+  }
+
+  /* Refined scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--cyber-purple) / 0.4) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(hsl(var(--cyber-purple) / 0.5), hsl(var(--cyber-teal) / 0.5));
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(hsl(var(--cyber-purple) / 0.8), hsl(var(--cyber-teal) / 0.8));
+    background-clip: padding-box;
+  }
+}
+
+@layer components {
+  /* Animated gradient text used for headline accents */
+  .text-gradient-cyber {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      120deg,
+      hsl(var(--cyber-purple)),
+      hsl(var(--cyber-teal)),
+      hsl(var(--cyber-purple))
+    );
+    background-size: 200% auto;
+    animation: gradient-shift 6s ease infinite;
+  }
+
+  /* Fixed-grid backdrop for hero / feature areas */
+  .cyber-grid-bg {
+    background-image:
+      linear-gradient(hsl(var(--cyber-teal) / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--cyber-teal) / 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000 40%, transparent 100%);
+  }
+
+  /* Glassmorphism surface */
+  .glass {
+    background: hsl(var(--card) / 0.6);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid hsl(var(--cyber-light) / 0.06);
+  }
+
+  /* Interactive card: lift + gradient border glow on hover */
+  .glow-card {
+    position: relative;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.4s ease, border-color 0.4s ease;
+    will-change: transform;
+  }
+  .glow-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, hsl(var(--cyber-purple) / 0.6), transparent 40%, hsl(var(--cyber-teal) / 0.6));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .glow-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 60px -20px hsl(var(--cyber-purple) / 0.55);
+  }
+  .glow-card:hover::before {
+    opacity: 1;
+  }
+
+  /* Shine sweep for premium buttons */
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -75%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, hsl(0 0% 100% / 0.35), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.6s ease;
+    z-index: 1;
+  }
+  .btn-shine:hover::after {
+    left: 130%;
+  }
+}
+
+@layer utilities {
+  /* Staggered entrance helpers */
+  .delay-100 { animation-delay: 0.1s; }
+  .delay-200 { animation-delay: 0.2s; }
+  .delay-300 { animation-delay: 0.3s; }
+  .delay-400 { animation-delay: 0.4s; }
+  .delay-500 { animation-delay: 0.5s; }
+  .delay-700 { animation-delay: 0.7s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Visible keyboard focus for every interactive element, including the
+     plain anchor nav links and footer links that otherwise had none. */
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid hsl(var(--cyber-teal));
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+}
+
+/* Respect users who ask for reduced motion: disable smooth scrolling and
+   collapse animations/transitions instead of playing long-running effects. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

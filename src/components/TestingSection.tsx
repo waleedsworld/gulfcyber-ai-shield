@@ -10,7 +10,7 @@ const TestingSection = () => {
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
           <Badge variant="secondary" className="px-4 py-2 text-sm bg-cyber-teal/20 text-cyber-teal border-cyber-teal/50 mb-6">
-            <Rocket className="w-4 h-4 mr-2" />
+            <Rocket className="w-4 h-4 mr-2" aria-hidden="true" />
             Now Available for Public Testing
           </Badge>
           
@@ -38,7 +38,7 @@ const TestingSection = () => {
           <Card className="bg-card border-border text-center group hover:border-cyber-purple/50 transition-all duration-300">
             <CardContent className="p-8">
               <div className="w-12 h-12 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-lg flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300">
-                <Users className="w-6 h-6 text-cyber-light" />
+                <Users className="w-6 h-6 text-cyber-light" aria-hidden="true" />
               </div>
               <h3 className="text-xl font-semibold text-foreground mb-3">
                 Enterprise SOCs
@@ -52,7 +52,7 @@ const TestingSection = () => {
           <Card className="bg-card border-border text-center group hover:border-cyber-teal/50 transition-all duration-300">
             <CardContent className="p-8">
               <div className="w-12 h-12 bg-gradient-to-r from-cyber-teal to-cyber-purple rounded-lg flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300">
-                <Target className="w-6 h-6 text-cyber-light" />
+                <Target className="w-6 h-6 text-cyber-light" aria-hidden="true" />
               </div>
               <h3 className="text-xl font-semibold text-foreground mb-3">
                 Compliance Teams
@@ -66,7 +66,7 @@ const TestingSection = () => {
           <Card className="bg-card border-border text-center group hover:border-cyber-purple/50 transition-all duration-300">
             <CardContent className="p-8">
               <div className="w-12 h-12 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-lg flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300">
-                <Rocket className="w-6 h-6 text-cyber-light" />
+                <Rocket className="w-6 h-6 text-cyber-light" aria-hidden="true" />
               </div>
               <h3 className="text-xl font-semibold text-foreground mb-3">
                 Cybersecurity Vendors
@@ -83,8 +83,14 @@ const TestingSection = () => {
             <Button variant="cyber" size="xl" className="px-12 py-4 text-xl" asChild>
               <Link to="/compliance-check">Try Cyber AI</Link>
             </Button>
-            <Info className="w-5 h-5 text-muted-foreground group-hover:text-cyber-teal cursor-help transition-colors" />
-            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-3 py-2 bg-popover border border-border rounded-md text-sm text-popover-foreground opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
+            <button
+              type="button"
+              aria-label="This is a demonstration of our text compliance AI tool"
+              className="text-muted-foreground group-hover:text-cyber-teal cursor-help transition-colors rounded-full"
+            >
+              <Info className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-3 py-2 bg-popover border border-border rounded-md text-sm text-popover-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
               This is a demonstration of our text compliance AI tool
             </div>
           </div>

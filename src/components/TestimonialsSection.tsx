@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card"
-import { Star } from "lucide-react"
+import { Reveal } from "@/components/ui/reveal"
+import { Star, Quote } from "lucide-react"
 
 const TestimonialsSection = () => {
   const testimonials = [
@@ -27,55 +28,70 @@ const TestimonialsSection = () => {
   ]
 
   const renderStars = (rating: number) => {
-    return Array.from({ length: rating }, (_, i) => (
-      <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-    ))
+    return (
+      <span
+        className="flex"
+        role="img"
+        aria-label={`Rated ${rating} out of 5 stars`}
+      >
+        {Array.from({ length: rating }, (_, i) => (
+          <Star
+            key={i}
+            className="w-4 h-4 fill-yellow-400 text-yellow-400"
+            aria-hidden="true"
+          />
+        ))}
+      </span>
+    )
   }
 
   return (
     <section id="testimonials" className="py-20 bg-background">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
+        <Reveal className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
             What Gulf Industry Leaders Say
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
             Trusted by cybersecurity professionals across Saudi Arabia, UAE, and the broader GCC region.
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {testimonials.map((testimonial, index) => (
-            <Card key={index} className="bg-card border-border hover:border-cyber-teal/50 transition-all duration-300 h-full">
-              <CardContent className="p-8 flex flex-col h-full">
-                <div className="flex mb-4">
-                  {renderStars(testimonial.rating)}
-                </div>
-                
-                <blockquote className="text-muted-foreground leading-relaxed mb-6 flex-grow">
-                  "{testimonial.quote}"
-                </blockquote>
-                
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-full flex items-center justify-center">
-                    <span className="text-cyber-light font-bold text-lg">
-                      {testimonial.author.split(' ').map(n => n[0]).join('')}
-                    </span>
+            <Reveal key={index} delay={index * 110} className="h-full">
+              <Card className="glow-card relative h-full bg-card border-border overflow-hidden">
+                <Quote className="absolute -top-2 right-4 w-20 h-20 text-cyber-purple/10" strokeWidth={1.5} aria-hidden="true" />
+                <CardContent className="p-8 flex flex-col h-full relative">
+                  <div className="flex gap-0.5 mb-4">
+                    {renderStars(testimonial.rating)}
                   </div>
-                  <div>
-                    <div className="font-semibold text-foreground">
-                      {testimonial.author}
+
+                  <blockquote className="text-muted-foreground leading-relaxed mb-6 flex-grow">
+                    "{testimonial.quote}"
+                  </blockquote>
+
+                  <div className="flex items-center gap-4 pt-4 border-t border-border/60">
+                    <div className="w-12 h-12 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-full flex items-center justify-center shadow-lg shadow-cyber-purple/20 shrink-0" aria-hidden="true">
+                      <span className="text-cyber-light font-bold text-lg">
+                        {testimonial.author.split(' ').map(n => n[0]).join('')}
+                      </span>
                     </div>
-                    <div className="text-sm text-muted-foreground">
-                      {testimonial.role}
-                    </div>
-                    <div className="text-sm text-cyber-teal">
-                      {testimonial.company}
+                    <div>
+                      <div className="font-semibold text-foreground">
+                        {testimonial.author}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {testimonial.role}
+                      </div>
+                      <div className="text-sm text-cyber-teal">
+                        {testimonial.company}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </div>

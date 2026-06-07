@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
+import { Reveal } from "@/components/ui/reveal"
 import { TrendingUp, AlertTriangle, Brain } from "lucide-react"
 
 const WhySection = () => {
@@ -26,36 +27,38 @@ const WhySection = () => {
   return (
     <section id="why" className="py-20 bg-background">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
+        <Reveal className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-            Why Cyber AI?
+            Why <span className="text-gradient-cyber">Cyber AI</span>?
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            The cybersecurity landscape in the Gulf is rapidly evolving. Traditional security tools 
+            The cybersecurity landscape in the Gulf is rapidly evolving. Traditional security tools
             can't keep pace with AI-powered threats and strict regional compliance requirements.
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {reasons.map((reason, index) => (
-            <Card key={index} className="bg-card border-border hover:border-cyber-teal/50 transition-all duration-300 group">
-              <CardContent className="p-8 text-center">
-                <div className="mb-6">
-                  <div className="w-16 h-16 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300">
-                    <reason.icon className="w-8 h-8 text-cyber-light" />
+            <Reveal key={index} delay={index * 100}>
+              <Card className="glow-card h-full bg-card border-border group">
+                <CardContent className="p-8 text-center">
+                  <div className="mb-6">
+                    <div className="w-16 h-16 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-cyber-teal/20 group-hover:scale-110 transition-transform duration-300">
+                      <reason.icon className="w-8 h-8 text-cyber-light" aria-hidden="true" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-foreground mb-2">
+                      {reason.title}
+                    </h3>
+                    <div className="text-3xl font-bold text-gradient-cyber mb-4">
+                      {reason.highlight}
+                    </div>
+                    <p className="text-muted-foreground leading-relaxed">
+                      {reason.description}
+                    </p>
                   </div>
-                  <h3 className="text-2xl font-bold text-foreground mb-2">
-                    {reason.title}
-                  </h3>
-                  <div className="text-3xl font-bold text-cyber-teal mb-4">
-                    {reason.highlight}
-                  </div>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {reason.description}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Reveal>
           ))}
         </div>
 

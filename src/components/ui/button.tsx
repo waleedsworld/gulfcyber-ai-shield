@@ -18,8 +18,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        cyber: "bg-gradient-to-r from-cyber-purple to-cyber-teal text-cyber-light shadow-lg hover:shadow-xl transition-all duration-300 font-semibold",
-        cyberOutline: "border-2 border-cyber-purple bg-transparent text-cyber-purple hover:bg-cyber-purple hover:text-cyber-light transition-all duration-300",
+        cyber: "btn-shine bg-gradient-to-r from-cyber-purple to-cyber-teal bg-[length:200%_auto] hover:bg-[position:right_center] text-cyber-light shadow-glow-soft hover:shadow-glow-purple hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 font-semibold",
+        cyberOutline: "border-2 border-cyber-purple bg-transparent text-cyber-purple hover:bg-cyber-purple hover:text-cyber-light hover:-translate-y-0.5 hover:shadow-glow-purple active:translate-y-0 transition-all duration-300",
       },
       size: {
         default: "h-10 px-4 py-2",

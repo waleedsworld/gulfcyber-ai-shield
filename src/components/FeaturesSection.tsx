@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
+import { Reveal } from "@/components/ui/reveal"
 import { Shield, Eye, Mail, Zap, FileCheck, Bot, UserX, Radar, Target } from "lucide-react"
 import dashboardImage from "@/assets/cyber-dashboard.jpg"
 
@@ -52,43 +53,55 @@ const FeaturesSection = () => {
   ]
 
   return (
-    <section id="features" className="py-20 bg-muted/20">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
+    <section id="features" className="relative py-20 bg-muted/20 overflow-hidden">
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[40rem] h-[40rem] rounded-full bg-cyber-purple/5 blur-[140px] pointer-events-none" />
+      <div className="relative max-w-7xl mx-auto px-6">
+        <Reveal className="text-center mb-16">
+          <span className="inline-block mb-4 text-sm font-semibold tracking-widest uppercase text-cyber-teal">Platform Capabilities</span>
           <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-            Building the Future of AI Cybersecurity in the Gulf
+            Building the Future of <span className="text-gradient-cyber">AI Cybersecurity</span> in the Gulf
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Cyber AI is under active development, with modules being tested by leading Saudi and GCC enterprises. 
+            Cyber AI is under active development, with modules being tested by leading Saudi and GCC enterprises.
             Experience the next generation of AI-powered security designed for the Middle East.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mb-16">
-          <img 
-            src={dashboardImage} 
-            alt="Cyber AI Dashboard" 
-            className="w-full rounded-2xl shadow-2xl border border-border"
-          />
-        </div>
+        <Reveal delay={100} className="mb-16 group">
+          <div className="relative rounded-2xl overflow-hidden border border-border shadow-2xl">
+            <img
+              src={dashboardImage}
+              alt="Cyber AI security operations dashboard showing real-time threat detection and compliance status"
+              width={1200}
+              height={800}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-cyber-dark/40 via-transparent to-transparent pointer-events-none" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-cyber-teal/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 animate-scan" />
+          </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, index) => (
-            <Card key={index} className="bg-card/50 backdrop-blur-sm border-border hover:border-cyber-purple/50 transition-all duration-300 group">
-              <CardContent className="p-8">
-                <div className="mb-6">
-                  <div className="w-12 h-12 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                    <feature.icon className="w-6 h-6 text-cyber-light" />
+            <Reveal key={index} delay={(index % 3) * 90}>
+              <Card className="glow-card h-full bg-card/50 backdrop-blur-sm border-border group">
+                <CardContent className="p-8">
+                  <div className="mb-6">
+                    <div className="w-12 h-12 bg-gradient-to-r from-cyber-purple to-cyber-teal rounded-lg flex items-center justify-center mb-4 shadow-lg shadow-cyber-purple/20 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                      <feature.icon className="w-6 h-6 text-cyber-light" aria-hidden="true" />
+                    </div>
+                    <h3 className="text-xl font-semibold text-foreground mb-3 group-hover:text-cyber-teal transition-colors duration-300">
+                      {feature.title}
+                    </h3>
+                    <p className="text-muted-foreground leading-relaxed">
+                      {feature.description}
+                    </p>
                   </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-3">
-                    {feature.title}
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {feature.description}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </div>
