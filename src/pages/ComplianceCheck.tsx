@@ -4,8 +4,72 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowDown, Globe, Shield, CheckCircle, AlertTriangle, Loader2, Plus, X } from 'lucide-react';
+import { ArrowDown, Globe, Shield, CheckCircle, AlertTriangle, Loader2, Plus, X, LayoutDashboard, ScanLine, FileSearch, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import { buildScanRecord, saveScan } from '@/lib/scanHistory';
+import { normalizeComplianceUrl, canAddUrl } from '@/lib/url';
+
+const flowSteps = [
+  { key: 'input', label: 'Website' },
+  { key: 'location', label: 'Region' },
+  { key: 'laws', label: 'Laws' },
+  { key: 'confirm', label: 'Confirm' },
+  { key: 'results', label: 'Report' },
+] as const;
+
+const stepGroup: Record<string, string> = {
+  input: 'input',
+  location: 'location',
+  loading: 'location',
+  laws: 'laws',
+  confirm: 'confirm',
+  scanning: 'confirm',
+  results: 'results',
+};
+
+const StepIndicator = ({ current }: { current: string }) => {
+  const activeGroup = stepGroup[current] ?? 'input';
+  const activeIndex = flowSteps.findIndex((s) => s.key === activeGroup);
+  return (
+    <div className="max-w-2xl mx-auto mb-12">
+      <div className="flex items-center justify-between">
+        {flowSteps.map((step, i) => {
+          const done = i < activeIndex;
+          const active = i === activeIndex;
+          return (
+            <div key={step.key} className="flex items-center flex-1 last:flex-none">
+              <div className="flex flex-col items-center gap-2">
+                <div
+                  className={`flex items-center justify-center w-9 h-9 rounded-full border-2 text-sm font-semibold transition-all duration-500 ${
+                    done
+                      ? 'bg-cyber-teal border-cyber-teal text-cyber-navy'
+                      : active
+                      ? 'border-cyber-purple text-cyber-purple bg-cyber-purple/10 shadow-glow-purple'
+                      : 'border-border text-muted-foreground'
+                  }`}
+                >
+                  {done ? <CheckCircle className="w-5 h-5" /> : i + 1}
+                </div>
+                <span className={`text-xs font-medium hidden sm:block transition-colors ${active || done ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {step.label}
+                </span>
+              </div>
+              {i < flowSteps.length - 1 && (
+                <div className="flex-1 h-0.5 mx-2 rounded-full bg-border relative overflow-hidden">
+                  <div
+                    className="absolute inset-0 bg-gradient-to-r from-cyber-teal to-cyber-purple transition-transform duration-700 origin-left"
+                    style={{ transform: `scaleX(${done ? 1 : 0})` }}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 const gccRegions = [
   { id: 'saudi-arabia', name: 'Saudi Arabia' },
@@ -36,17 +100,8 @@ const ComplianceCheck = () => {
       return;
     }
     
-    // Clean the URL - remove any existing protocol
-    let cleanUrl = url.trim();
-    if (cleanUrl.startsWith('https://')) {
-      cleanUrl = cleanUrl.replace('https://', '');
-    }
-    if (cleanUrl.startsWith('http://')) {
-      cleanUrl = cleanUrl.replace('http://', '');
-    }
-    
-    // Ensure it starts with https://
-    const finalUrl = 'https://' + cleanUrl;
+    // Clean the URL - strip any existing protocol and force https://
+    const finalUrl = normalizeComplianceUrl(url);
     setUrl(finalUrl);
     
     
@@ -119,7 +174,7 @@ const ComplianceCheck = () => {
   };
 
   const addUrl = () => {
-    if (newUrl.trim() && !additionalUrls.includes(newUrl)) {
+    if (canAddUrl(newUrl, additionalUrls)) {
       setAdditionalUrls([...additionalUrls, newUrl]);
       setNewUrl('');
     }
@@ -165,42 +220,77 @@ const ComplianceCheck = () => {
       setJobId(jobData.job_id);
       
       
-      // Poll for results
+      // Poll for results (bounded to avoid an infinite loop if the job never finishes)
+      const MAX_POLL_ATTEMPTS = 100; // ~5 minutes at 3s intervals
+      let attempts = 0;
       const pollForResults = async () => {
-        
-        
+        attempts += 1;
+        if (attempts > MAX_POLL_ATTEMPTS) {
+          throw new Error('Scan timed out. Please try again in a few minutes.');
+        }
+
         const statusResponse = await fetch(`https://cyberai.techrealm.pk/complaince_job/${jobData.job_id}`);
-        
-        
+
+
         if (!statusResponse.ok) {
-          
+
           throw new Error(`Status check failed: ${statusResponse.status}`);
         }
-        
+
         const status = await statusResponse.json();
-        
-        
+
+
         if (status.status === 'completed') {
-          
+
           const reportResponse = await fetch(`https://cyberai.techrealm.pk/complaince_job/${jobData.job_id}/report`);
-          
+
           if (!reportResponse.ok) {
             throw new Error(`Report fetch failed: ${reportResponse.status}`);
           }
-          
+
           const results = await reportResponse.json();
-          
+
           setScanResults(results);
           setCurrentStep('results');
+
+          // Persist this completed scan so it appears in the Compliance Dashboard
+          // (score, trend history, and exportable report).
+          try {
+            const regionName =
+              selectedRegion === 'custom'
+                ? customLocation
+                : gccRegions.find(r => r.id === selectedRegion)?.name || selectedRegion;
+            saveScan(
+              buildScanRecord({
+                regionName,
+                regionId: actualRegionId,
+                urls: allUrls,
+                jobId: jobData.job_id,
+                report: results,
+              })
+            );
+          } catch (persistErr) {
+            console.error('Failed to save scan to history:', persistErr);
+          }
         } else if (status.status === 'failed') {
           throw new Error('Scan failed');
         } else {
-          
-          setTimeout(pollForResults, 3000);
+
+          setTimeout(() => { pollForResults().catch(handlePollError); }, 3000);
         }
       };
-      
-      setTimeout(pollForResults, 3000);
+
+      const handlePollError = (error: unknown) => {
+        console.error('Scan error:', error);
+        toast({
+          title: "Scan failed",
+          description: error instanceof Error ? error.message : 'Unknown error occurred',
+          variant: "destructive"
+        });
+        setCurrentStep('confirm');
+      };
+
+      setTimeout(() => { pollForResults().catch(handlePollError); }, 3000);
     } catch (error) {
       console.error('Scan error:', error);
       toast({ 
@@ -225,9 +315,15 @@ const ComplianceCheck = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background/95 to-primary/5">
-      <div className="container mx-auto px-4 py-8">
-        
+    <main className="relative min-h-screen bg-gradient-to-br from-background via-background/95 to-primary/5">
+      <div className="pointer-events-none absolute inset-0 cyber-grid-bg opacity-40" />
+      <div className="pointer-events-none absolute top-0 left-1/4 w-96 h-96 rounded-full bg-cyber-purple/10 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 right-1/4 w-96 h-96 rounded-full bg-cyber-teal/10 blur-[120px]" />
+      <div className="relative container mx-auto px-4 py-8 pt-24">
+
+        {currentStep !== 'input' && <StepIndicator current={currentStep} />}
+
+
         {/* Step 1: URL Input */}
         {currentStep === 'input' && (
           <div className="max-w-4xl mx-auto text-center">
@@ -235,10 +331,10 @@ const ComplianceCheck = () => {
               <Badge variant="secondary" className="mb-4 text-lg px-6 py-2">
                 Free Compliance Check
               </Badge>
-              <h1 className="text-6xl font-bold mb-6 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-                Check Your Website's Compliance
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6 tracking-tight break-words">
+                Check Your Website's <span className="text-gradient-cyber">Compliance</span>
               </h1>
-              <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">
+              <p className="text-lg sm:text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">
                 Ensure your website meets regional compliance requirements. Get detailed analysis in minutes.
               </p>
             </div>
@@ -252,18 +348,19 @@ const ComplianceCheck = () => {
             </div>
 
             <div className="max-w-2xl mx-auto">
-              <div className="flex gap-4 p-2 bg-card rounded-2xl shadow-2xl border-2 border-primary/20">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 p-2 bg-card/80 backdrop-blur-sm rounded-2xl shadow-glow-soft border-2 border-primary/20 focus-within:border-cyber-purple/60 focus-within:shadow-glow-purple transition-all duration-300">
                 <Input
                   placeholder="example.com or yourwebsite.com"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleUrlSubmit()}
-                  className="text-lg h-14 border-0 bg-transparent focus-visible:ring-0 text-center"
+                  className="text-lg h-14 border-0 bg-transparent focus-visible:ring-0 text-center min-w-0"
                 />
-                <Button 
+                <Button
                   onClick={handleUrlSubmit}
+                  variant="cyber"
                   size="lg"
-                  className="h-14 px-8 bg-primary hover:bg-primary/90 font-semibold"
+                  className="h-14 px-8 font-semibold shrink-0"
                 >
                   Start Check
                 </Button>
@@ -271,27 +368,21 @@ const ComplianceCheck = () => {
             </div>
 
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-              <Card className="text-center">
-                <CardContent className="pt-6">
-                  <Shield className="h-12 w-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold mb-2">Comprehensive Analysis</h3>
-                  <p className="text-sm text-muted-foreground">Deep scan of your website's compliance status</p>
-                </CardContent>
-              </Card>
-              <Card className="text-center">
-                <CardContent className="pt-6">
-                  <Globe className="h-12 w-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold mb-2">Regional Laws</h3>
-                  <p className="text-sm text-muted-foreground">Tailored to your specific region's requirements</p>
-                </CardContent>
-              </Card>
-              <Card className="text-center">
-                <CardContent className="pt-6">
-                  <CheckCircle className="h-12 w-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold mb-2">Instant Results</h3>
-                  <p className="text-sm text-muted-foreground">Get your compliance report in minutes</p>
-                </CardContent>
-              </Card>
+              {[
+                { icon: Shield, title: 'Comprehensive Analysis', desc: "Deep scan of your website's compliance status" },
+                { icon: Globe, title: 'Regional Laws', desc: "Tailored to your specific region's requirements" },
+                { icon: CheckCircle, title: 'Instant Results', desc: 'Get your compliance report in minutes' },
+              ].map((f, i) => (
+                <Card key={i} className="glow-card text-center bg-card/60 backdrop-blur-sm animate-fade-up" style={{ animationDelay: `${i * 120}ms` }}>
+                  <CardContent className="pt-6">
+                    <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-cyber-purple/20 to-cyber-teal/20 flex items-center justify-center">
+                      <f.icon className="h-7 w-7 text-cyber-teal" />
+                    </div>
+                    <h3 className="font-semibold mb-2">{f.title}</h3>
+                    <p className="text-sm text-muted-foreground">{f.desc}</p>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </div>
         )}
@@ -376,10 +467,22 @@ const ComplianceCheck = () => {
 
         {/* Step 3: Loading */}
         {currentStep === 'loading' && (
-          <div className="max-w-2xl mx-auto text-center">
-            <Loader2 className="h-16 w-16 animate-spin text-primary mx-auto mb-6" />
+          <div className="max-w-2xl mx-auto text-center py-12">
+            <div className="relative w-24 h-24 mx-auto mb-8">
+              <div className="absolute inset-0 rounded-full border-2 border-cyber-purple/20" />
+              <div className="absolute inset-0 rounded-full bg-cyber-purple/20 blur-xl animate-glow-pulse" />
+              <Loader2 className="absolute inset-0 m-auto h-12 w-12 animate-spin text-cyber-teal" />
+              <FileSearch className="absolute inset-0 m-auto h-5 w-5 text-cyber-purple" />
+            </div>
             <h2 className="text-3xl font-bold mb-4">Loading Compliance Laws</h2>
-            <p className="text-muted-foreground">Fetching the latest regulatory requirements...</p>
+            <p className="text-muted-foreground mb-8">Fetching the latest regulatory requirements...</p>
+            <div className="max-w-md mx-auto space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-4 rounded-full bg-muted/60 overflow-hidden relative" style={{ width: `${100 - i * 12}%` }}>
+                  <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-cyber-teal/20 to-transparent animate-[shimmer_1.5s_infinite]" style={{ animationDelay: `${i * 0.2}s` }} />
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -403,8 +506,8 @@ const ComplianceCheck = () => {
               </CardHeader>
               <CardContent>
                 <div className="prose max-w-none">
-                  <pre className="whitespace-pre-wrap text-sm bg-muted p-4 rounded-lg max-h-96 overflow-y-auto">
-                    {lawsData.law_summary}
+                  <pre className="whitespace-pre-wrap break-words text-sm bg-muted p-4 rounded-lg max-h-96 overflow-auto">
+                    {lawsData.law_summary || 'No summary available for this region.'}
                   </pre>
                 </div>
               </CardContent>
@@ -437,8 +540,8 @@ const ComplianceCheck = () => {
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
-                  <Globe className="h-5 w-5 text-primary" />
-                  <span className="font-medium">{url}</span>
+                  <Globe className="h-5 w-5 text-primary shrink-0" />
+                  <span className="font-medium break-all min-w-0">{url}</span>
                 </div>
               </CardContent>
             </Card>
@@ -452,11 +555,12 @@ const ComplianceCheck = () => {
                   <div className="space-y-2">
                     {additionalUrls.map((additionalUrl, index) => (
                       <div key={index} className="flex items-center gap-2 p-3 bg-muted rounded-lg">
-                        <Globe className="h-5 w-5 text-primary" />
-                        <span className="font-medium flex-1">{additionalUrl}</span>
+                        <Globe className="h-5 w-5 text-primary shrink-0" />
+                        <span className="font-medium flex-1 break-all min-w-0">{additionalUrl}</span>
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="shrink-0"
                           onClick={() => removeUrl(additionalUrl)}
                         >
                           <X className="h-4 w-4" />
@@ -518,11 +622,11 @@ const ComplianceCheck = () => {
               </CardContent>
             </Card>
 
-            <div className="text-center space-x-4">
-              <Button variant="outline" onClick={restart}>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <Button variant="outline" onClick={restart} className="w-full sm:w-auto">
                 Start Over
               </Button>
-              <Button onClick={runScan} size="lg" className="px-8">
+              <Button onClick={runScan} size="lg" className="px-8 w-full sm:w-auto">
                 Run Compliance Scan
               </Button>
             </div>
@@ -531,54 +635,97 @@ const ComplianceCheck = () => {
 
         {/* Step 6: Scanning */}
         {currentStep === 'scanning' && (
-          <div className="max-w-2xl mx-auto text-center">
-            <Loader2 className="h-16 w-16 animate-spin text-primary mx-auto mb-6" />
-            <h2 className="text-3xl font-bold mb-4">Scanning Your Website</h2>
+          <div className="max-w-2xl mx-auto text-center py-8">
+            <div className="relative w-40 h-40 mx-auto mb-8">
+              <div className="absolute inset-0 rounded-2xl border-2 border-cyber-teal/30 overflow-hidden bg-card/40">
+                <div className="absolute inset-x-0 h-16 bg-gradient-to-b from-cyber-teal/40 to-transparent animate-scan" />
+                <ScanLine className="absolute inset-0 m-auto h-16 w-16 text-cyber-teal/60" strokeWidth={1} />
+              </div>
+              <div className="absolute -inset-2 rounded-2xl bg-cyber-teal/10 blur-xl animate-glow-pulse" />
+            </div>
+            <h2 className="text-3xl font-bold mb-4 flex items-center justify-center gap-2">
+              <Sparkles className="w-6 h-6 text-cyber-teal" />
+              Scanning Your Website
+            </h2>
             <p className="text-muted-foreground mb-4">
-              Analyzing {[url, ...additionalUrls].length} URL(s) for compliance violations...
+              Analyzing <span className="text-cyber-teal font-semibold">{[url, ...additionalUrls].length}</span> URL(s) for compliance violations...
             </p>
-            <p className="text-sm text-muted-foreground">This may take a few minutes</p>
+            <div className="max-w-xs mx-auto mt-6 h-1.5 rounded-full bg-muted overflow-hidden">
+              <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-cyber-purple to-cyber-teal animate-[shimmer_1.8s_ease-in-out_infinite]" />
+            </div>
+            <p className="text-sm text-muted-foreground mt-4">This may take a few minutes</p>
           </div>
         )}
 
         {/* Step 7: Results */}
-        {currentStep === 'results' && scanResults && (
-          <div className="max-w-5xl mx-auto">
+        {currentStep === 'results' && scanResults && (() => {
+          const allFindings = (scanResults.pages ?? []).flatMap((p: any) => p.findings ?? []);
+          const passCount = allFindings.filter((f: any) => f.status === 'pass').length;
+          const failCount = allFindings.length - passCount;
+          const score = allFindings.length ? Math.round((passCount / allFindings.length) * 100) : 0;
+          return (
+          <div className="max-w-5xl mx-auto animate-fade-up">
             <div className="text-center mb-8">
-              <h2 className="text-4xl font-bold mb-4">Compliance Results</h2>
+              <h2 className="text-4xl font-bold mb-4">Compliance <span className="text-gradient-cyber">Results</span></h2>
               <p className="text-muted-foreground">Detailed analysis of your website's compliance status</p>
+            </div>
+
+            {/* Summary bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+              <Card className="glow-card bg-card/60 backdrop-blur-sm">
+                <CardContent className="p-6 text-center">
+                  <div className="text-4xl font-bold text-gradient-cyber mb-1">{score}%</div>
+                  <div className="text-sm text-muted-foreground">Compliance Score</div>
+                </CardContent>
+              </Card>
+              <Card className="glow-card bg-card/60 backdrop-blur-sm">
+                <CardContent className="p-6 text-center">
+                  <div className="text-4xl font-bold text-green-500 mb-1 flex items-center justify-center gap-2">
+                    <CheckCircle className="w-7 h-7" />{passCount}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Checks Passed</div>
+                </CardContent>
+              </Card>
+              <Card className="glow-card bg-card/60 backdrop-blur-sm">
+                <CardContent className="p-6 text-center">
+                  <div className="text-4xl font-bold text-red-500 mb-1 flex items-center justify-center gap-2">
+                    <AlertTriangle className="w-7 h-7" />{failCount}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Issues Found</div>
+                </CardContent>
+              </Card>
             </div>
 
             <div className="space-y-6">
               {scanResults.pages?.map((page: any, index: number) => (
-                <Card key={index}>
+                <Card key={index} className="bg-card/60 backdrop-blur-sm">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Globe className="h-5 w-5" />
-                      {page.url}
+                      <Globe className="h-5 w-5 text-cyber-teal shrink-0" />
+                      <span className="break-all min-w-0">{page.url}</span>
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       {page.findings?.map((finding: any, findingIndex: number) => (
-                        <div key={findingIndex} className="border rounded-lg p-4">
+                        <div key={findingIndex} className={`border rounded-lg p-4 transition-colors ${finding.status === 'pass' ? 'border-green-500/20 hover:border-green-500/40 bg-green-500/5' : 'border-red-500/20 hover:border-red-500/40 bg-red-500/5'}`}>
                           <div className="flex items-start gap-3 mb-2">
                             {finding.status === 'pass' ? (
-                              <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                              <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                             ) : (
-                              <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5" />
+                              <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5 shrink-0" />
                             )}
-                            <div className="flex-1">
-                              <h4 className="font-semibold">{finding.law}</h4>
-                              <p className="text-sm text-muted-foreground mt-1">{finding.details}</p>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-semibold break-words">{finding.law}</h4>
+                              <p className="text-sm text-muted-foreground mt-1 break-words">{finding.details}</p>
                               {finding.evidence_snippet && (
-                                <div className="mt-2 p-2 bg-muted rounded text-xs">
+                                <div className="mt-2 p-2 bg-muted rounded text-xs break-words">
                                   <strong>Evidence:</strong> {finding.evidence_snippet}
                                 </div>
                               )}
                             </div>
-                            <Badge variant={finding.status === 'pass' ? 'default' : 'destructive'}>
-                              {finding.status.toUpperCase()}
+                            <Badge variant={finding.status === 'pass' ? 'default' : 'destructive'} className="shrink-0">
+                              {(finding.status || 'unknown').toUpperCase()}
                             </Badge>
                           </div>
                         </div>
@@ -589,15 +736,22 @@ const ComplianceCheck = () => {
               ))}
             </div>
 
-            <div className="text-center mt-8">
-              <Button onClick={restart} size="lg">
+            <div className="text-center mt-8 flex flex-wrap gap-4 justify-center">
+              <Button onClick={restart} variant="cyber" size="lg">
                 Check Another Website
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/dashboard">
+                  <LayoutDashboard className="h-4 w-4 mr-2" />
+                  View in Dashboard
+                </Link>
               </Button>
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
-    </div>
+    </main>
   );
 };
 
