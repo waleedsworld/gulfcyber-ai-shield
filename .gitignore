@@ -25,3 +25,6 @@ dist-ssr
 
 # agent working dir
 .agent-tmp
+
+# test coverage output
+coverage
