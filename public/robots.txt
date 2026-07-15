@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://gulfcyber-ai-shield.pages.dev/sitemap.xml
